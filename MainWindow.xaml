@@ -1,0 +1,357 @@
+﻿<Window x:Class="RedisManager.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:RedisManager"
+        mc:Ignorable="d"
+        Title="Redis Manager" 
+        Height="600" 
+        Width="1000"
+        WindowStartupLocation="CenterScreen">
+    
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+        <local:BoolToColorConverter x:Key="BoolToColorConverter"/>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="250"/>
+            <ColumnDefinition Width="5"/>
+            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="5"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Connections Panel -->
+        <Border Grid.Column="0" BorderBrush="#CCCCCC" BorderThickness="1" Margin="5">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" 
+                          Text="Connections" 
+                          FontSize="16" 
+                          FontWeight="Bold" 
+                          Margin="10,10,10,5"/>
+
+                <ListBox Grid.Row="1" 
+                        ItemsSource="{Binding Connections}"
+                        SelectedItem="{Binding SelectedConnection}"
+                        Margin="5"
+                        x:Name="ConnectionListBox"
+                        MouseDoubleClick="ConnectionListBox_MouseDoubleClick">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="10" 
+                                        Height="10" 
+                                        Margin="0,0,5,0"
+                                        Fill="{Binding IsConnected, Converter={StaticResource BoolToColorConverter}}"/>
+                                <TextBlock Text="{Binding Name}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                    <ListBox.ContextMenu>
+                        <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                            <MenuItem Header="Connect" 
+                                     Command="{Binding ConnectCommand}">
+                                <MenuItem.Icon>
+                                    <TextBlock Text="🔌" FontSize="14"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Disconnect" 
+                                     Command="{Binding DisconnectCommand}">
+                                <MenuItem.Icon>
+                                    <TextBlock Text="⏸" FontSize="14"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator/>
+                            <MenuItem Header="Edit Connection" 
+                                     Command="{Binding EditConnectionCommand}">
+                                <MenuItem.Icon>
+                                    <TextBlock Text="✏️" FontSize="14"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Delete Connection" 
+                                     Command="{Binding DeleteConnectionCommand}">
+                                <MenuItem.Icon>
+                                    <TextBlock Text="🗑️" FontSize="14"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator/>
+                            <MenuItem Header="Refresh Keys" 
+                                     Command="{Binding RefreshKeysCommand}">
+                                <MenuItem.Icon>
+                                    <TextBlock Text="🔄" FontSize="14"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </ContextMenu>
+                    </ListBox.ContextMenu>
+                </ListBox>
+
+                <StackPanel Grid.Row="2" Margin="5">
+                    <Button Content="Add Connection" 
+                           Command="{Binding AddConnectionCommand}"
+                           Margin="0,0,0,5"
+                           Padding="5"/>
+                    <Button Content="Edit Connection" 
+                           Command="{Binding EditConnectionCommand}"
+                           Margin="0,0,0,5"
+                           Padding="5"/>
+                    <Button Content="Delete Connection" 
+                           Command="{Binding DeleteConnectionCommand}"
+                           Margin="0,0,0,5"
+                           Padding="5"/>
+                    <Button Content="Connect" 
+                           Command="{Binding ConnectCommand}"
+                           Margin="0,0,0,5"
+                           Padding="5"/>
+                    <Button Content="Disconnect" 
+                           Command="{Binding DisconnectCommand}"
+                           Padding="5"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <GridSplitter Grid.Column="1" 
+                     Width="5" 
+                     HorizontalAlignment="Stretch"
+                     Background="#DDDDDD"/>
+
+        <!-- Keys Panel -->
+        <Border Grid.Column="2" BorderBrush="#CCCCCC" BorderThickness="1" Margin="5">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" 
+                          Text="Keys" 
+                          FontSize="16" 
+                          FontWeight="Bold" 
+                          Margin="10,10,10,5"/>
+
+                <Grid Grid.Row="1" Margin="5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    
+                    <TextBox Grid.Column="0" 
+                            Text="{Binding SearchPattern, UpdateSourceTrigger=PropertyChanged}"
+                            Margin="0,0,5,0"
+                            Padding="5"
+                            VerticalContentAlignment="Center"
+                            KeyDown="SearchTextBox_KeyDown">
+                        <TextBox.Style>
+                            <Style TargetType="TextBox">
+                                <Style.Triggers>
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="Background">
+                                            <Setter.Value>
+                                                <VisualBrush AlignmentX="Left" AlignmentY="Center" Stretch="None">
+                                                    <VisualBrush.Visual>
+                                                        <TextBlock Text="Search keys (contains text)..." 
+                                                                  Foreground="Gray" 
+                                                                  Margin="5,0,0,0"/>
+                                                    </VisualBrush.Visual>
+                                                </VisualBrush>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBox.Style>
+                    </TextBox>
+                    <Button Grid.Column="1" 
+                           Content="Search" 
+                           Command="{Binding SearchKeysCommand}"
+                           Padding="10,5"/>
+                </Grid>
+
+                <ListBox Grid.Row="2" 
+                        ItemsSource="{Binding Keys}"
+                        SelectedItem="{Binding SelectedKey}"
+                        Margin="5">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Key}" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding Type}" 
+                                          FontSize="10" 
+                                          Foreground="Gray"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                    <ListBox.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Copy Key" Command="{Binding CopyKeyCommand}"/>
+                            <Separator/>
+                            <MenuItem Header="Delete Key" Command="{Binding DeleteKeyCommand}"/>
+                        </ContextMenu>
+                    </ListBox.ContextMenu>
+                </ListBox>
+
+                <TextBlock Grid.Row="3" 
+                          Margin="5,5,5,0"
+                          FontSize="10"
+                          Foreground="Gray"
+                          HorizontalAlignment="Center">
+                    <Run Text="Showing "/>
+                    <Run Text="{Binding CurrentKeyCount, Mode=OneWay}"/>
+                    <Run Text=" of "/>
+                    <Run Text="{Binding TotalKeyCount, Mode=OneWay, StringFormat=N0}"/>
+                    <Run Text=" keys"/>
+                    <Run Text=" (scanning...)" 
+                         Foreground="Orange"
+                         FontWeight="SemiBold">
+                        <Run.Style>
+                            <Style TargetType="Run">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLoadingKeys}" Value="False">
+                                        <Setter Property="Text" Value=""/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Run.Style>
+                    </Run>
+                </TextBlock>
+
+                <StackPanel Grid.Row="4" Margin="5">
+                    <Button Content="Load More Keys (100)" 
+                           Command="{Binding LoadMoreKeysCommand}"
+                           Margin="0,0,0,5"
+                           Padding="5"
+                           Visibility="{Binding HasMoreKeys, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <Button Content="Refresh Keys" 
+                           Command="{Binding RefreshKeysCommand}"
+                           Padding="5"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <GridSplitter Grid.Column="3" 
+                     Width="5" 
+                     HorizontalAlignment="Stretch"
+                     Background="#DDDDDD"/>
+
+        <!-- Value Panel -->
+        <Border Grid.Column="4" BorderBrush="#CCCCCC" BorderThickness="1" Margin="5">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" 
+                          Text="Key Value" 
+                          FontSize="16" 
+                          FontWeight="Bold" 
+                          Margin="10,10,10,5"/>
+
+                <Grid Grid.Row="1" Margin="10,5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Grid.Column="0" 
+                              Text="Key: " 
+                              FontWeight="Bold"
+                              Margin="0,0,5,5"/>
+                    <TextBlock Grid.Row="0" Grid.Column="1" 
+                              Text="{Binding SelectedKey.Key}"
+                              Margin="0,0,5,5"
+                              TextTrimming="CharacterEllipsis"/>
+                    <Button Grid.Row="0" Grid.Column="2"
+                           Content="📋"
+                           Command="{Binding CopyKeyCommand}"
+                           Width="25"
+                           Height="25"
+                           Padding="0"
+                           Margin="0,0,0,5"
+                           ToolTip="Copy Key"/>
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" 
+                              Text="Type: " 
+                              FontWeight="Bold"
+                              Margin="0,0,5,0"/>
+                    <TextBlock Grid.Row="1" Grid.Column="1" 
+                              Text="{Binding KeyType}"
+                              Grid.ColumnSpan="2"/>
+                </Grid>
+
+                <TextBox Grid.Row="2" 
+                        Text="{Binding KeyValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        Margin="10,5"
+                        AcceptsReturn="True"
+                        TextWrapping="Wrap"
+                        VerticalScrollBarVisibility="Auto"
+                        FontFamily="Consolas"/>
+
+                <StackPanel Grid.Row="3" 
+                           Orientation="Horizontal" 
+                           HorizontalAlignment="Right"
+                           Margin="10">
+                    <Button Content="Format JSON" 
+                           Command="{Binding FormatJsonCommand}"
+                           Width="90"
+                           Padding="5"
+                           Margin="0,0,5,0"
+                           ToolTip="Format/Minify JSON (auto-detects JSON content)"/>
+                    <Button Content="Copy Value" 
+                           Command="{Binding CopyValueCommand}"
+                           Width="90"
+                           Padding="5"
+                           Margin="0,0,5,0"/>
+                    <Button Content="Save" 
+                           Command="{Binding SaveKeyCommand}"
+                           Width="80"
+                           Padding="5"
+                           Margin="0,0,5,0"/>
+                    <Button Content="Delete" 
+                           Command="{Binding DeleteKeyCommand}"
+                           Width="80"
+                           Padding="5"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Notification Panel (Top-Right Corner) -->
+        <StackPanel Grid.ColumnSpan="5"
+                   x:Name="NotificationPanel"
+                   VerticalAlignment="Top"
+                   HorizontalAlignment="Right"
+                   Margin="20,20,20,0"
+                   IsHitTestVisible="False"/>
+
+        <!-- Loading Overlay -->
+        <Grid Grid.ColumnSpan="5" 
+             Background="#80000000" 
+             Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibilityConverter}}">
+            <StackPanel HorizontalAlignment="Center" 
+                       VerticalAlignment="Center">
+                <TextBlock Text="Loading..." 
+                          FontSize="24" 
+                          Foreground="White"
+                          HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>
